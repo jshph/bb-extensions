@@ -6,7 +6,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { clsx as cn } from "clsx";
 import {
   experimental_Icon as Icon,
@@ -22,7 +22,7 @@ import {
   type PluginProvidersState,
   type PluginSidebarThread,
 } from "@get-bb/plugin-sdk/app";
-import { expandedGridThreadIdsAtom } from "./collapse";
+import { expandedGridThreadIdsAtom, visitedThreadsAtom } from "./collapse";
 import { getRecentAncestorIds } from "./model";
 import { getRecentGrid, type RecentCard } from "./grid";
 import {
@@ -117,7 +117,7 @@ function RecentThreadCard({
         data-depth={depth}
         data-needs-you={card.attentionThreads.length > 0 ? "" : undefined}
         className={cn(
-          "flex min-h-28 select-none flex-col gap-1.5 rounded-lg border border-border-seam bg-surface-raised p-2.5",
+          "flex select-none flex-col gap-1 rounded-lg border border-border-seam bg-surface-raised p-2",
           highlighted && "bg-surface-selected",
           depth > 0 && "border-dashed",
         )}
@@ -125,36 +125,41 @@ function RecentThreadCard({
         <ThreadLink
           thread={thread}
           label={`Open ${title}${label ? ` — ${label}` : ""}`}
-          className="flex min-w-0 flex-1 flex-col gap-1.5 text-foreground"
+          className="flex min-w-0 flex-1 flex-col gap-1 text-foreground"
         >
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-start gap-1">
             {depth > 0 ? (
               <Icon
                 name="CornerDownRight"
-                className="size-3.5 shrink-0 text-subtle-foreground"
+                className="mt-0.5 size-3.5 shrink-0 text-subtle-foreground"
                 aria-hidden="true"
               />
             ) : null}
-            <ProviderIcon
-              providerKind="agent"
-              provider={provider ?? { id: thread.providerId }}
-              className={cn("size-4 shrink-0", depth > 0 && "opacity-60")}
-            />
-            <span className="min-w-0 flex-1" />
+            <span
+              data-recents-card-title=""
+              className="min-w-0 flex-1 text-sm font-medium leading-5"
+            >
+              <ThreadTitle threadId={thread.id} />
+            </span>
             {indicator !== "none" || rowStatus !== null ? (
               <span className="flex size-5 shrink-0 items-center justify-center">
                 <ThreadStatusGlyph indicator={indicator} rowStatus={rowStatus} />
               </span>
             ) : null}
           </span>
-          <span data-recents-card-title="" className="min-h-10 text-sm font-medium leading-5">
-            <ThreadTitle threadId={thread.id} />
-          </span>
-          {label ? (
+          {label && card.attentionThreads.length > 0 ? (
             <span className="truncate text-xs text-muted-foreground">{label}</span>
           ) : null}
-          <span className="mt-auto truncate text-xs text-muted-foreground" title={metadataText}>
-            {metadataText}
+          <span
+            className="mt-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+            title={metadataText}
+          >
+            <ProviderIcon
+              providerKind="agent"
+              provider={provider ?? { id: thread.providerId }}
+              className={cn("size-3.5 shrink-0", depth > 0 && "opacity-60")}
+            />
+            <span className="min-w-0 truncate">{metadataText}</span>
           </span>
         </ThreadLink>
         {waitingChild ? (
@@ -183,7 +188,7 @@ function RecentThreadCard({
                 : `Show threads under ${title}`
             }
             onClick={() => onToggleExpanded(thread.id)}
-            className="flex min-h-7 cursor-pointer items-center gap-1 rounded-md text-left text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-h-6 cursor-pointer items-center gap-1 rounded-md text-left text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Icon
               name="ChevronRight"
@@ -212,6 +217,8 @@ export function RecentsGrid({
   const [expandedList, setExpandedList] = useAtom(expandedGridThreadIdsAtom);
   const expandedThreadIds = useMemo(() => new Set(expandedList), [expandedList]);
   const [showOlder, setShowOlder] = useState(false);
+  const visits = useAtomValue(visitedThreadsAtom);
+  const visitedAtById = useMemo(() => new Map(Object.entries(visits)), [visits]);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -237,8 +244,9 @@ export function RecentsGrid({
     });
   }, [highlightedThreadId, setExpandedList, threads]);
   const grid = useMemo(
-    () => getRecentGrid({ threads, expandedThreadIds, showOlder, now }),
-    [threads, expandedThreadIds, showOlder, now],
+    () =>
+      getRecentGrid({ threads, expandedThreadIds, showOlder, now, visitedAtById }),
+    [threads, expandedThreadIds, showOlder, now, visitedAtById],
   );
   if (!showCreatingRow && grid.needsYou.length === 0 && grid.recent.length === 0) {
     return null;

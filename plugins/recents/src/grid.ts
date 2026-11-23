@@ -9,6 +9,7 @@ type GridThread = Pick<
   | "isHidden"
   | "isArchived"
   | "indicator"
+  | "isUnread"
 >;
 
 export const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -49,11 +50,13 @@ export function getRecentGrid<Thread extends GridThread>({
   expandedThreadIds,
   showOlder,
   now,
+  visitedAtById,
 }: {
   threads: readonly Thread[];
   expandedThreadIds: ReadonlySet<string>;
   showOlder: boolean;
   now: number;
+  visitedAtById: ReadonlyMap<string, number>;
 }): RecentGrid<Thread> {
   const visible = threads.filter(
     (thread) => !thread.isHidden && !thread.isArchived,
@@ -86,6 +89,8 @@ export function getRecentGrid<Thread extends GridThread>({
     root: Thread;
     descendants: Thread[];
     latestAttentionAt: number;
+    openedAt: number;
+    isUnread: boolean;
   }
   const families: Family[] = [];
   for (const root of [...roots, ...visible]) {
@@ -93,9 +98,15 @@ export function getRecentGrid<Thread extends GridThread>({
     visited.add(root.id);
     const descendants: Thread[] = [];
     collectDescendants(root, descendants);
+    const members = [root, ...descendants];
     families.push({
       root,
       descendants,
+      openedAt: Math.max(
+        root.createdAt,
+        ...members.map((thread) => visitedAtById.get(thread.id) ?? 0),
+      ),
+      isUnread: members.some((thread) => thread.isUnread),
       latestAttentionAt: Math.max(
         root.latestAttentionAt,
         ...descendants.map((thread) => thread.latestAttentionAt),
@@ -139,22 +150,26 @@ export function getRecentGrid<Thread extends GridThread>({
   const attentionFamilies = families.filter((family) =>
     [family.root, ...family.descendants].some(needsAttention),
   );
-  const quietFamilies = families.filter(
-    (family) => !attentionFamilies.includes(family),
-  );
-  const freshCount = quietFamilies.filter(
-    (family) => now - family.latestAttentionAt < RECENT_WINDOW_MS,
-  ).length;
-  const shownQuietCount = showOlder
-    ? quietFamilies.length
-    : Math.min(quietFamilies.length, Math.max(freshCount, MIN_RECENT_CARDS));
-  const cappedQuiet = quietFamilies.slice(
+  const quietFamilies = families
+    .filter((family) => !attentionFamilies.includes(family))
+    .sort(
+      (a, b) => b.openedAt - a.openedAt || a.root.id.localeCompare(b.root.id),
+    );
+  const shownQuiet = showOlder
+    ? quietFamilies
+    : quietFamilies.filter(
+        (family, index) =>
+          index < MIN_RECENT_CARDS ||
+          family.isUnread ||
+          now - family.openedAt < RECENT_WINDOW_MS,
+      );
+  const cappedQuiet = shownQuiet.slice(
     0,
-    Math.max(0, Math.min(shownQuietCount, MAX_CARDS - attentionFamilies.length)),
+    Math.max(0, MAX_CARDS - attentionFamilies.length),
   );
   return {
     needsYou: attentionFamilies.slice(0, MAX_CARDS).flatMap(cardsFor),
     recent: cappedQuiet.flatMap(cardsFor),
-    olderCount: showOlder ? 0 : quietFamilies.length - shownQuietCount,
+    olderCount: quietFamilies.length - shownQuiet.length,
   };
 }

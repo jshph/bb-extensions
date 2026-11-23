@@ -5,12 +5,6 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-[data-recents-card-title] .bb-thread-title {
-  display: inline;
-}
-[data-recents-card-title] .bb-thread-title > span {
-  display: inline;
-  overflow: visible;
-  white-space: normal;
-  text-overflow: clip;
+[data-recents-card-title] > span {
+  white-space: pre-wrap;
 }

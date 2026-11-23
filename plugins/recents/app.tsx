@@ -1,15 +1,20 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   definePluginApp,
   experimental_useSidebarThreads,
   experimental_useProviders,
+  useBbContext,
   useComposer,
   type PluginHomepageSectionProps,
 } from "@get-bb/plugin-sdk/app";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { Recents } from "./src/Recents";
 import { RecentsGrid } from "./src/RecentsGrid";
-import { recentsLayoutAtom } from "./src/collapse";
+import {
+  recentsLayoutAtom,
+  recordVisit,
+  visitedThreadsAtom,
+} from "./src/collapse";
 import { useRecentsThreadReveal } from "./src/reveal";
 
 function RecentThreads({
@@ -44,8 +49,18 @@ function RecentThreads({
   );
 }
 
+function useRecordThreadVisits() {
+  const { threadId } = useBbContext();
+  const setVisits = useSetAtom(visitedThreadsAtom);
+  useEffect(() => {
+    if (!threadId) return;
+    setVisits((current) => recordVisit(current, threadId, Date.now()));
+  }, [threadId, setVisits]);
+}
+
 function RevealRecentThreads() {
   useRecentsThreadReveal();
+  useRecordThreadVisits();
   return null;
 }
 

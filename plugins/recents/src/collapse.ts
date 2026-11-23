@@ -83,3 +83,46 @@ export const recentsLayoutAtom = localStorageAtom<RecentsLayout>(
   "grid",
   parseLayout,
 );
+
+export const MAX_VISITS = 500;
+
+function parseVisits(
+  text: string | null,
+  fallback: Record<string, number>,
+): Record<string, number> {
+  try {
+    const value: unknown = JSON.parse(text ?? "null");
+    if (typeof value !== "object" || value === null || Array.isArray(value))
+      return fallback;
+    const entries = Object.entries(value).filter(
+      (entry): entry is [string, number] =>
+        entry[0].length > 0 &&
+        typeof entry[1] === "number" &&
+        Number.isFinite(entry[1]),
+    );
+    return entries.length <= 10_000 ? Object.fromEntries(entries) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function recordVisit(
+  visits: Record<string, number>,
+  threadId: string,
+  at: number,
+): Record<string, number> {
+  const next = { ...visits, [threadId]: at };
+  const ids = Object.keys(next);
+  if (ids.length <= MAX_VISITS) return next;
+  return Object.fromEntries(
+    Object.entries(next)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, MAX_VISITS),
+  );
+}
+
+export const visitedThreadsAtom = localStorageAtom<Record<string, number>>(
+  "bb.recents.visitedAt",
+  {},
+  parseVisits,
+);
