@@ -1,0 +1,16 @@
+[data-recents-card-title] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+[data-recents-card-title] .bb-thread-title {
+  display: inline;
+}
+[data-recents-card-title] .bb-thread-title > span {
+  display: inline;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}

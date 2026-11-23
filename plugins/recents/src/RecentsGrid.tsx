@@ -33,6 +33,7 @@ import {
   useThreadMetadata,
   type RecentsProps,
 } from "./Recents";
+import "./grid.css";
 
 const GROUP_LABEL_CLASS =
   "px-2 pb-1 pt-2 text-xs font-normal leading-5 text-subtle-foreground/75";
@@ -146,7 +147,7 @@ function RecentThreadCard({
               </span>
             ) : null}
           </span>
-          <span className="line-clamp-2 text-sm font-medium leading-5">
+          <span data-recents-card-title="" className="min-h-10 text-sm font-medium leading-5">
             <ThreadTitle threadId={thread.id} />
           </span>
           {label ? (

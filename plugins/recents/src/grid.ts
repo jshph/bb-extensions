@@ -12,7 +12,7 @@ type GridThread = Pick<
 >;
 
 export const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000;
-export const MIN_RECENT_CARDS = 6;
+export const MIN_RECENT_CARDS = 12;
 export const MAX_CARDS = 60;
 
 export interface RecentCard<Thread extends GridThread = PluginSidebarThread> {
