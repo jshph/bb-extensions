@@ -1,6 +1,6 @@
 import { atomWithStorage } from "jotai/utils";
 
-function parseCollapsedIds(text: string | null, fallback: string[]): string[] {
+function parseIds(text: string | null, fallback: string[]): string[] {
   try {
     const value: unknown = JSON.parse(text ?? "null");
     return Array.isArray(value) &&
@@ -13,38 +13,73 @@ function parseCollapsedIds(text: string | null, fallback: string[]): string[] {
   }
 }
 
-export const collapsedThreadIdsAtom = atomWithStorage<string[]>(
+export type RecentsLayout = "grid" | "list";
+
+function parseLayout(text: string | null, fallback: RecentsLayout): RecentsLayout {
+  try {
+    const value: unknown = JSON.parse(text ?? "null");
+    return value === "grid" || value === "list" ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function localStorageAtom<Value>(
+  key: string,
+  initialValue: Value,
+  parse: (text: string | null, fallback: Value) => Value,
+) {
+  return atomWithStorage<Value>(
+    key,
+    initialValue,
+    {
+      getItem(key, initialValue) {
+        try {
+          return parse(localStorage.getItem(key), initialValue);
+        } catch {
+          return initialValue;
+        }
+      },
+      setItem(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {}
+      },
+      removeItem(key) {
+        try {
+          localStorage.removeItem(key);
+        } catch {}
+      },
+      subscribe(key, callback, initialValue) {
+        const listener = (event: StorageEvent) => {
+          if (
+            event.storageArea === localStorage &&
+            (event.key === key || event.key === null)
+          )
+            callback(parse(event.newValue, initialValue));
+        };
+        window.addEventListener("storage", listener);
+        return () => window.removeEventListener("storage", listener);
+      },
+    },
+    { getOnInit: true },
+  );
+}
+
+export const collapsedThreadIdsAtom = localStorageAtom<string[]>(
   "bb.mobileRecents.collapsedThreads",
   [],
-  {
-    getItem(key, initialValue) {
-      try {
-        return parseCollapsedIds(localStorage.getItem(key), initialValue);
-      } catch {
-        return initialValue;
-      }
-    },
-    setItem(key, value) {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch {}
-    },
-    removeItem(key) {
-      try {
-        localStorage.removeItem(key);
-      } catch {}
-    },
-    subscribe(key, callback, initialValue) {
-      const listener = (event: StorageEvent) => {
-        if (
-          event.storageArea === localStorage &&
-          (event.key === key || event.key === null)
-        )
-          callback(parseCollapsedIds(event.newValue, initialValue));
-      };
-      window.addEventListener("storage", listener);
-      return () => window.removeEventListener("storage", listener);
-    },
-  },
-  { getOnInit: true },
+  parseIds,
+);
+
+export const expandedGridThreadIdsAtom = localStorageAtom<string[]>(
+  "bb.recents.grid.expandedThreads",
+  [],
+  parseIds,
+);
+
+export const recentsLayoutAtom = localStorageAtom<RecentsLayout>(
+  "bb.recents.layout",
+  "grid",
+  parseLayout,
 );

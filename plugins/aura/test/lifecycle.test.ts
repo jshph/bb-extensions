@@ -34,6 +34,8 @@ test("applies scoped backgrounds, disables cleanly and ignores a late fetch afte
     assert.match(document.head.textContent!, /data-half-wallpaper.*aura-capy-source.*mask-image:linear-gradient/s);
     assert.match(document.head.textContent!, /:root:not\(\.dark\).*data-root-compose-mobile-recents.*background:color-mix\(in oklab,var\(--background\) 94%,transparent\)/s);
     assert.match(document.head.textContent!, /\.dark.*data-root-compose-mobile-recents.*background:color-mix\(in oklab,var\(--background\) 30%,transparent\)/s);
+    assert.match(document.head.textContent!, /:root:not\(\.dark\).*data-recents-layout="grid"\] > ul > li \{\s*border:1px solid/s);
+    assert.match(document.head.textContent!, /data-recents-layout="grid"\] > ul > li \+ li \{\s*margin-top:0/s);
     assert.ok(!document.head.textContent!.includes("aside"));
     assert.equal(document.querySelectorAll('.aura-capy-layer').length, 2);
     assert.equal(document.querySelectorAll('.aura-capy-source').length, 2);

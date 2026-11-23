@@ -89,6 +89,21 @@ ${NEW_THREAD_TARGET} [data-app-composer-role="primary"] > :last-child {
     border-color:color-mix(in oklab,var(--border) 70%,transparent);
     background:color-mix(in oklab,var(--background) 54%,transparent);
   }
+  ${NEW_THREAD_TARGET} [data-recents-layout="grid"] h3 {
+    color:color-mix(in oklab,var(--foreground) 70%,transparent);
+  }
+  ${NEW_THREAD_TARGET} [data-recents-layout="grid"] > ul > li + li {
+    margin-top:0;
+  }
+  :root:not(.dark) ${NEW_THREAD_TARGET} [data-recents-layout="grid"] > ul > li {
+    border:1px solid color-mix(in oklab,var(--border) 62%,transparent);
+    background:color-mix(in oklab,var(--background) 72%,transparent);
+    box-shadow:0 2px 10px color-mix(in oklab,var(--foreground) 4%,transparent);
+  }
+  :root:not(.dark) ${NEW_THREAD_TARGET} [data-recents-layout="grid"] > ul > li[data-needs-you],
+  .dark ${NEW_THREAD_TARGET} [data-recents-layout="grid"] > ul > li[data-needs-you] {
+    border-color:color-mix(in oklab,var(--primary) 55%,transparent);
+  }
 `;
 export const READING_SURFACE = `
 [id="thread-detail-timeline-panel"] .thread-scrollbar:has(> div > .mx-auto) {

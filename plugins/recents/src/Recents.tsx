@@ -1,4 +1,6 @@
 import {
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -29,7 +31,7 @@ import {
   getRecentThreads,
   type RecentRow,
 } from "./model";
-import { collapsedThreadIdsAtom } from "./collapse";
+import { collapsedThreadIdsAtom, recentsLayoutAtom } from "./collapse";
 import { formatRelativeTime } from "./relative-time";
 
 const MOBILE_RECENT_ROW_HEIGHT_CLASS = "h-15";
@@ -45,7 +47,7 @@ function getSidebarThreadRowPaddingLeft(depth: number): number {
   return 8 + depth * 24;
 }
 
-function toThreadActionTarget(
+export function toThreadActionTarget(
   thread: PluginSidebarThread,
 ): PluginThreadActionTarget {
   return {
@@ -64,51 +66,11 @@ function toThreadActionTarget(
   };
 }
 
-interface RecentsProps {
-  highlightedThreadId: string | null;
-  projectNamesById: ReadonlyMap<string, string>;
-  providersById: ReadonlyMap<string, PluginProvidersState["providers"][number]>;
-  showCreatingRow: boolean;
-  threads: readonly PluginSidebarThread[];
-}
-interface RecentThreadRowProps {
-  highlighted: boolean;
-  onToggleCollapsed: (threadId: string) => void;
-  projectName: string | null;
-  provider: PluginProvidersState["providers"][number] | null;
-  row: RecentRow;
-}
-
-function RecentThreadRow({
-  highlighted,
-  onToggleCollapsed,
-  projectName,
-  provider,
-  row,
-}: RecentThreadRowProps) {
-  const {
-    thread,
-    depth,
-    hiddenThreads,
-    hiddenThreadsHaveDraft,
-    hasChildren,
-    isCollapsed,
-  } = row;
-  const touchStartedBeforeLink = useRef(false);
+export function useThreadMetadata(
+  thread: PluginSidebarThread,
+  projectName: string | null,
+): { metadataText: string; workspaceIconName: string | null } {
   const { providers: environmentProviders } = useEnvironmentProviders();
-  const threadTitle = thread.displayTitle;
-  const {
-    indicator,
-    rowStatus,
-    label: indicatorLabel,
-  } = experimental_resolveThreadStatus({
-    thread,
-    hiddenThreads,
-    hasUnsubmittedDraft:
-      useSidebarThreadDraft(thread.id).hasUnsubmittedDraft ||
-      hiddenThreadsHaveDraft,
-    rowStatus: useSidebarThreadRowStatus(thread.id),
-  });
   const environment = thread.environment;
   const environmentProvider = environmentProviders.find(
     (provider) => provider.id === environment?.providerId,
@@ -142,6 +104,64 @@ function RecentThreadRow({
     .join(" · ");
   const workspaceIconName =
     environmentProvider?.icon ?? (environment ? "Laptop" : null);
+  return { metadataText, workspaceIconName };
+}
+
+export function isPlainClick(event: ReactMouseEvent): boolean {
+  return (
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
+export interface RecentsProps {
+  highlightedThreadId: string | null;
+  projectNamesById: ReadonlyMap<string, string>;
+  providersById: ReadonlyMap<string, PluginProvidersState["providers"][number]>;
+  showCreatingRow: boolean;
+  threads: readonly PluginSidebarThread[];
+}
+interface RecentThreadRowProps {
+  highlighted: boolean;
+  onToggleCollapsed: (threadId: string) => void;
+  projectName: string | null;
+  provider: PluginProvidersState["providers"][number] | null;
+  row: RecentRow;
+}
+
+function RecentThreadRow({
+  highlighted,
+  onToggleCollapsed,
+  projectName,
+  provider,
+  row,
+}: RecentThreadRowProps) {
+  const {
+    thread,
+    depth,
+    hiddenThreads,
+    hiddenThreadsHaveDraft,
+    hasChildren,
+    isCollapsed,
+  } = row;
+  const touchStartedBeforeLink = useRef(false);
+  const threadTitle = thread.displayTitle;
+  const {
+    indicator,
+    rowStatus,
+    label: indicatorLabel,
+  } = experimental_resolveThreadStatus({
+    thread,
+    hiddenThreads,
+    hasUnsubmittedDraft:
+      useSidebarThreadDraft(thread.id).hasUnsubmittedDraft ||
+      hiddenThreadsHaveDraft,
+    rowStatus: useSidebarThreadRowStatus(thread.id),
+  });
+  const { metadataText, workspaceIconName } = useThreadMetadata(thread, projectName);
   const navigate = useBbNavigate();
   const providerTile = (
     <span
@@ -216,13 +236,7 @@ function RecentThreadRow({
               event.preventDefault();
               return;
             }
-            if (
-              event.button === 0 &&
-              !event.metaKey &&
-              !event.ctrlKey &&
-              !event.shiftKey &&
-              !event.altKey
-            ) {
+            if (isPlainClick(event)) {
               event.preventDefault();
               navigate.toThread(thread.id);
             }
@@ -266,6 +280,75 @@ function RecentThreadRow({
         </a>
       </li>
     </ThreadActionsContextMenu>
+  );
+}
+
+function LayoutToggle() {
+  const [layout, setLayout] = useAtom(recentsLayoutAtom);
+  const next = layout === "grid" ? "list" : "grid";
+  return (
+    <button
+      type="button"
+      data-recents-layout-toggle=""
+      aria-label={next === "grid" ? "Show recent threads as cards" : "Show recent threads as a list"}
+      title={next === "grid" ? "Cards" : "List"}
+      onClick={() => setLayout(next)}
+      className="order-1 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-subtle-foreground hover:bg-surface-raised hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <Icon
+        name={next === "grid" ? "GridView" : "ListView"}
+        className="size-4"
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
+export function RecentsHeader({
+  headingId,
+  children,
+}: {
+  headingId: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="sticky top-0 z-10 mb-1 flex items-center justify-between gap-2 bg-background px-2">
+      <h2 id={headingId} className={CHROME_SECTION_LABEL_CLASS}>
+        Recent
+      </h2>
+      {children}
+      <LayoutToggle />
+      <div
+        aria-hidden
+        data-overflow-fade="below"
+        className="pointer-events-none absolute inset-x-0 -bottom-2 h-2 bg-gradient-to-b from-background to-transparent"
+      />
+    </div>
+  );
+}
+
+export function CreatingRow() {
+  return (
+    <div
+      role="status"
+      className={cn(
+        "flex items-center gap-2.5 rounded-md px-2 text-sm text-muted-foreground",
+        MOBILE_RECENT_ROW_HEIGHT_CLASS,
+      )}
+    >
+      <span className="min-w-0 flex-1 truncate">Creating thread</span>
+      <span className="flex size-6 shrink-0 items-center justify-center">
+        <Icon
+          name="Loading"
+          className={cn(
+            "shrink-0 animate-spin",
+            SIDEBAR_WORKING_STATUS_COLOR_CLASS,
+            COARSE_POINTER_ICON_SIZE_CLASS,
+          )}
+          aria-hidden="true"
+        />
+      </span>
+    </div>
   );
 }
 
@@ -326,39 +409,15 @@ export function Recents({
   }
 
   return (
-    <section data-recents="" data-root-compose-mobile-recents="" aria-labelledby={headingId} className="md:mt-4">
-      <div className="sticky top-0 z-10 mb-1 bg-background px-2">
-        <h2 id={headingId} className={CHROME_SECTION_LABEL_CLASS}>
-          Recent
-        </h2>
-        <div
-          aria-hidden
-          data-overflow-fade="below"
-          className="pointer-events-none absolute inset-x-0 -bottom-2 h-2 bg-gradient-to-b from-background to-transparent"
-        />
-      </div>
-      {showCreatingRow ? (
-        <div
-          role="status"
-          className={cn(
-            "flex items-center gap-2.5 rounded-md px-2 text-sm text-muted-foreground",
-            MOBILE_RECENT_ROW_HEIGHT_CLASS,
-          )}
-        >
-          <span className="min-w-0 flex-1 truncate">Creating thread</span>
-          <span className="flex size-6 shrink-0 items-center justify-center">
-            <Icon
-              name="Loading"
-              className={cn(
-                "shrink-0 animate-spin",
-                SIDEBAR_WORKING_STATUS_COLOR_CLASS,
-                COARSE_POINTER_ICON_SIZE_CLASS,
-              )}
-              aria-hidden="true"
-            />
-          </span>
-        </div>
-      ) : null}
+    <section
+      data-recents=""
+      data-root-compose-mobile-recents=""
+      data-recents-layout="list"
+      aria-labelledby={headingId}
+      className="md:mt-4"
+    >
+      <RecentsHeader headingId={headingId} />
+      {showCreatingRow ? <CreatingRow /> : null}
       {recentThreads.length > 0 ? (
         <ul className="space-y-px">
           {renderedThreads.map((row) => (

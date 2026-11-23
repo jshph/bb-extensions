@@ -9,7 +9,12 @@ import {
 } from "@get-bb/plugin-sdk/testing/app";
 import type { PluginHomepageSectionProps } from "@get-bb/plugin-sdk/app";
 import definition from "./app";
-import { collapsedThreadIdsAtom } from "./src/collapse";
+import {
+  collapsedThreadIdsAtom,
+  expandedGridThreadIdsAtom,
+  recentsLayoutAtom,
+  type RecentsLayout,
+} from "./src/collapse";
 import { makeSidebarThread } from "./src/fixtures.test-support";
 
 const parent = makeSidebarThread({
@@ -33,15 +38,21 @@ afterEach(() => {
 
 async function mount({
   collapsed = [],
+  expanded = [],
+  layout = "list",
   props = {},
   options = {},
 }: {
   collapsed?: string[];
+  expanded?: string[];
+  layout?: RecentsLayout;
   props?: Partial<PluginHomepageSectionProps>;
   options?: RenderSlotOptions;
 } = {}) {
   const store = createStore();
   store.set(collapsedThreadIdsAtom, collapsed);
+  store.set(expandedGridThreadIdsAtom, expanded);
+  store.set(recentsLayoutAtom, layout);
   const app = await loadPluginApp(definition);
   const section = app.homepageSections[0]!;
   function Section(props: PluginHomepageSectionProps) {
@@ -164,5 +175,45 @@ describe("Recents homepage plugin", () => {
     });
     expect(slot.getAllByRole("link")).toHaveLength(1);
     expect(slot.getByText("Work · feature · just now")).toBeTruthy();
+  });
+});
+
+describe("Recents card grid", () => {
+  it("folds sub-threads into the parent card, links straight to a waiting child and expands on demand", async () => {
+    const waitingChild = makeSidebarThread({
+      id: "child",
+      title: "Child",
+      parentThreadId: "parent",
+      latestAttentionAt: 20,
+      indicator: "waiting-for-input",
+      indicatorLabel: "Waiting for input",
+      hasPendingInteraction: true,
+    });
+    const slot = await mount({
+      layout: "grid",
+      options: { sidebarThreads: { threads: [parent, waitingChild] } },
+    });
+    expect(slot.getByRole("heading", { name: "Needs you" })).toBeTruthy();
+    expect(slot.getAllByRole("listitem")).toHaveLength(1);
+    const toggle = slot.getByRole("button", { name: "Show threads under Parent" });
+    expect(toggle.textContent).toBe("1 sub-thread · 1 needs you");
+    fireEvent.click(slot.getByRole("link", { name: /Open Child/ }));
+    expect(slot.inspection.navigateCalls).toContainEqual({
+      method: "toThread",
+      threadId: "child",
+    });
+    fireEvent.click(toggle);
+    expect(slot.getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      JSON.parse(localStorage.getItem("bb.recents.grid.expandedThreads")!),
+    ).toEqual(["parent"]);
+  });
+
+  it("switches between cards and the list from the header and remembers the choice", async () => {
+    const slot = await mount({ layout: "grid" });
+    expect(slot.container.querySelector('[data-recents-layout="grid"]')).toBeTruthy();
+    fireEvent.click(slot.getByRole("button", { name: "Show recent threads as a list" }));
+    expect(slot.container.querySelector('[data-recents-layout="list"]')).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem("bb.recents.layout")!)).toBe("list");
   });
 });

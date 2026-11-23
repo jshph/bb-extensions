@@ -6,7 +6,10 @@ import {
   useComposer,
   type PluginHomepageSectionProps,
 } from "@get-bb/plugin-sdk/app";
+import { useAtomValue } from "jotai";
 import { Recents } from "./src/Recents";
+import { RecentsGrid } from "./src/RecentsGrid";
+import { recentsLayoutAtom } from "./src/collapse";
 import { useRecentsThreadReveal } from "./src/reveal";
 
 function RecentThreads({
@@ -28,8 +31,10 @@ function RecentThreads({
     () => new Map(providers.map((provider) => [provider.id, provider])),
     [providers],
   );
+  const layout = useAtomValue(recentsLayoutAtom);
+  const Layout = layout === "grid" ? RecentsGrid : Recents;
   return (
-    <Recents
+    <Layout
       highlightedThreadId={experimental_lastCreatedThreadId}
       showCreatingRow={isSubmitting}
       threads={threads}
