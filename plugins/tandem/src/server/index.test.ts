@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFakePluginHost, makeThreadResponse } from '@get-bb/plugin-sdk/testing';
-import { createPlugin } from './index';
+import { createPlugin, withHubContext } from './index';
 import type { BbPluginApi } from '@get-bb/plugin-sdk';
 import { claudeBackingInstructions } from './prompts';
 
@@ -19,6 +19,22 @@ function host(status: 'idle' | 'active' = 'idle') {
     } },
   });
 }
+
+describe('hub context', () => {
+  it('passes caller-supplied hub controls to a delegated call and folds them into a native briefing', async () => {
+    const { bb, harness } = host();
+    const connect = vi.fn(async (_sdp: string, _briefing?: string | null, _voice?: unknown, _hub?: string) => 'answer');
+    await createPlugin(connect)(bb);
+    try {
+      await harness.behavior.callRpc('start', { ...input, hubContext: 'Kiosk hub controls: delegate HUB: switch <name>' });
+      expect(connect.mock.calls[0]?.[3]).toBe('Kiosk hub controls: delegate HUB: switch <name>');
+    } finally { await harness.lifecycle.dispose(); }
+    expect(withHubContext(null, 'hub')).toBe('hub');
+    expect(withHubContext('briefing', undefined)).toBe('briefing');
+    expect(withHubContext('briefing', 'hub')).toBe('briefing\n\nhub');
+    expect(withHubContext('b'.repeat(3990), 'hub controls')).toHaveLength(4000);
+  });
+});
 
 describe('voice sessions', () => {
   it('rejects concurrent calls and releases the thread after stop', async () => {

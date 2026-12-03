@@ -7,6 +7,9 @@ Imported without squashing on 2026-11-17. The original repositories are retained
 | Tandem | [jshph/bb-plugin-live-voice](https://github.com/jshph/bb-plugin-live-voice) | `db21e3a` (`fix/explicit-voice-thread-initialization`) | Full ancestral commits retain their original hashes, authors, and dates |
 | Recents | [jshph/bb-plugin-recents](https://github.com/jshph/bb-plugin-recents) | `5c8fdac6cec5c142ee22b0912ba40b16d81f71c5` | Full ancestral commits retain their original hashes, authors, and dates |
 | Aura | [jshph/bb-plugins](https://github.com/jshph/bb-plugins), originally [MateoCerquetella/bb-plugins](https://github.com/MateoCerquetella/bb-plugins) | `3552721` (`fix/aura-compose-readability-cache`) | Only `plugins/aura` was split; authors and dates survive, commit hashes change |
+| STL Viewer | Local directory (`/workspace/projects/bb-plugins/bb-plugin-stl-viewer`) | — | Imported into `plugins/stl-viewer` on 2026-12-03 |
+| Excalidraw | Local directory (`/workspace/projects/blackmore-yard/bb-plugin-excalidraw`) | — | Imported into `plugins/excalidraw` on 2026-12-03 |
+| Print Queue | Local `3d-printing` worktree (`plugins/bb-plugin-print-queue`) | — | Imported into `plugins/print-queue` on 2026-12-03 |
 
 Aura’s split tip is `d099ef1391f9327f4b0f9a3ea72484297a52a265`. Its unrelated upstream plugins are excluded. Reproduce the split with `git subtree split --prefix=plugins/aura 3552721` in the original repository.
 

@@ -57,3 +57,18 @@ it('reports a new pending interaction immediately, inside the freshness bound', 
     expect(t.lookups()).toBe(1);
   } finally { await t.harness.lifecycle.dispose(); }
 });
+
+it('keeps polling when one working thread’s approvals cannot be read', async () => {
+  const { bb, harness } = createFakePluginHost({ pluginId: 'live-voice', sdk: { threads: {
+    get: async () => makeThreadResponse({ id: 'thread', providerId: 'claude', status: 'idle' }),
+    events: { list: async () => [] },
+    send: async () => ({ ok: true, delivery: 'sent' }),
+    interactions: { list: async ({ threadId }) => { if (threadId === 'missing') throw new Error('Thread not found'); return []; } },
+  } } });
+  await createPlugin(async () => 'answer')(bb);
+  try {
+    await harness.behavior.callRpc('start', { sessionId, threadId: 'thread', sdp: 'offer' });
+    await harness.behavior.callRpc('delegate', { sessionId, id: 'bad', text: 'Check it', turns: [], threadId: 'missing' });
+    await expect(harness.behavior.callRpc('poll', { sessionId })).resolves.toMatchObject({ ended: null });
+  } finally { await harness.lifecycle.dispose(); }
+});

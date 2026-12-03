@@ -14,6 +14,18 @@
     {
       "name": "aura",
       "source": "./plugins/aura"
+    },
+    {
+      "name": "stl-viewer",
+      "source": "./plugins/stl-viewer"
+    },
+    {
+      "name": "excalidraw",
+      "source": "./plugins/excalidraw"
+    },
+    {
+      "name": "print-queue",
+      "source": "./plugins/print-queue"
     }
   ]
 }

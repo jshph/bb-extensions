@@ -23,6 +23,8 @@ for (const plugin of collection.plugins.filter(plugin => names.length === 0 || n
     run("npm", ["run", manifest.scripts.typecheck ? "typecheck" : "check"], cwd);
     if (manifest.scripts.lint) run("npm", ["run", "lint"], cwd);
   }
-  if (task === "test" || task === "verify") run("npm", ["test"], cwd);
+  if (task === "test" || task === "verify") {
+    if (manifest.scripts.test) run("npm", ["test"], cwd);
+  }
   if (task === "build" || task === "verify") run("bb", ["plugin", "build", "."], cwd);
 }

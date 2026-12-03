@@ -7,7 +7,7 @@ import { claudeVoiceInstructions, noBriefing } from './prompts';
  * Negotiates subscription-authenticated browser audio for a Claude call through a temporary Codex
  * app-server session, then detaches it. Coding work goes to the Claude BB thread, not this session.
  */
-export async function createSubscriptionCall(sdp: string, command = 'codex', startupBriefing?: string | null, voice?: Voice): Promise<string> {
+export async function createSubscriptionCall(sdp: string, command = 'codex', startupBriefing?: string | null, voice?: Voice, hubContext?: string): Promise<string> {
   if (voice !== undefined) voiceSchema.parse(voice);
   let nativeThreadId: string | undefined;
   let resolveSdp!: (value: string) => void;
@@ -29,7 +29,7 @@ export async function createSubscriptionCall(sdp: string, command = 'codex', sta
     const [, result] = await Promise.all([
       connection.request('thread/realtime/start', {
         threadId: nativeThreadId, ...(voice ? { voice } : {}), transport: { type: 'webrtc', sdp }, version: 'v3', outputModality: 'audio', includeStartupContext: false,
-        clientManagedHandoffs: true, initialItems: [{ role: 'developer', text: claudeVoiceInstructions }, ...(startupBriefing === undefined ? [] : [{ role: 'developer', text: startupBriefing ?? noBriefing }])],
+        clientManagedHandoffs: true, initialItems: [{ role: 'developer', text: claudeVoiceInstructions }, ...(startupBriefing === undefined ? [] : [{ role: 'developer', text: startupBriefing ?? noBriefing }]), ...(hubContext ? [{ role: 'developer', text: hubContext }] : [])],
       }), answer,
     ]);
     await connection.request('thread/realtime/stop', { threadId: nativeThreadId });

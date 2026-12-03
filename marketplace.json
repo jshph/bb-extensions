@@ -3,7 +3,7 @@
   "schemaVersion": 2,
   "name": "jshph-bb-extensions",
   "displayName": "Joshua\u2019s BB Extensions",
-  "description": "Tandem, Recents, and a customized Aura, released independently.",
+  "description": "Tandem, Recents, Aura, STL Viewer, Excalidraw, and Print Queue, released independently.",
   "plugins": [
     {
       "id": "live-voice",
@@ -12,7 +12,7 @@
       "icon": {
         "url": "./icons/tandem.svg"
       },
-      "overview": "Talk with Codex or Claude in your BB thread using Codex subscription voice. Tandem keeps the conversation connected as you navigate.\n\n## What you get\n\nStart from the waveform beside dictation, including on New thread. Mute and circular hang-up controls stay visible during a call; a floating dial follows you off-thread. The waveform pulses when connected and glows during assistant playback. End voice while coding work continues, and use BB\u2019s thread controls to cancel agent work. Tool approvals remain in BB.\n\nOptionally enable Cached briefing to retain bounded completed speech privately and supply a prepared reference when a call starts. Saved speech is limited to 20 calls for seven days; no audio is stored. Missing or stale briefings leave the call retrieval-only. Briefings use your Codex subscription and remain local to your BB installation.\n\n## Requirements\n\nTandem is an experimental developer preview. It uses Codex signed in with ChatGPT on the BB server, with no API-key fallback. Claude retains its existing provider authentication. Native Codex voice requires the customized BB native transport bridge; new-thread startup requires input-free initialization support. General stock-BB compatibility is not established. Codex protocol changes may require updates. Physical-device audio routing and background behavior need further testing.\n\nThe display name is Tandem; the stable plugin ID remains live-voice to preserve settings and saved data.\n",
+      "overview": "Talk with Codex or Claude in your BB thread using Codex subscription voice. Tandem keeps the conversation connected as you navigate.\n\n## What you get\n\nStart from the waveform beside dictation, including on New thread. Mute and circular hang-up controls stay visible during a call; a floating dial follows you off-thread. The waveform pulses when connected and glows during assistant playback. End voice while coding work continues, and use BB\u2019s thread controls to cancel agent work. Tool approvals remain in BB.\n\nOptionally enable Cached briefing to supply a bounded prepared reference when a call starts. Missing or stale briefings leave the call retrieval-only. Briefings use your Codex subscription and remain local to your BB installation.\n\n## Requirements\n\nTandem is an experimental developer preview. It uses Codex signed in with ChatGPT on the BB server, with no API-key fallback. Claude retains its existing provider authentication. Native Codex voice requires the customized BB native transport bridge; new-thread startup requires input-free initialization support. General stock-BB compatibility is not established. Codex protocol changes may require updates. Physical-device audio routing and background behavior need further testing.\n\nThe display name is Tandem; the stable plugin ID remains live-voice to preserve settings and saved data.\n",
       "tags": [
         "voice"
       ],
@@ -24,7 +24,7 @@
         "git": {
           "url": "https://github.com/jshph/bb-extensions.git",
           "subdir": "plugins/tandem",
-          "range": "^0.3.4",
+          "range": "^0.3.6",
           "tagPrefix": "tandem/"
         }
       }
@@ -36,7 +36,7 @@
       "icon": {
         "url": "./icons/recents.svg"
       },
-      "overview": "## Keep recent work within reach\n\nOpen the new-thread page to find your latest conversations alongside the\ncomposer. On desktop the list sits below it; on compact screens it scrolls\nabove it.\n\nRecents keeps child threads nested under their parents, lets you collapse\nbranches, and shows live status, unsent drafts, provider icons and workspace\nmetadata. Thread rows keep BB's own actions menu. The list shows up to fifteen\nvisible rows.\n\nCreating a thread shows progress and highlights the result when you stay on\nthe new-thread page. Navigating to a nested thread or receiving unread activity\nreveals its ancestors. Existing browser collapse preferences carry over from\nthe original core implementation.\n\n## Requirements\n\nRequires BB with Plugin SDK 0.6.147 or later, including the companion homepage\nsection changes. No external service or additional account is required. The\nplugin works independently of Tandem.\n\nUse `bb recents list --json` for a bounded snapshot through the CLI. Browser\ncollapse choices and local drafts remain specific to that client.\n",
+      "overview": "## Keep recent work within reach\n\nOpen the new-thread page to find your latest conversations alongside the\ncomposer. On desktop the list sits below it; on compact screens it scrolls\nabove it.\n\nRecents shows recent thread families as a compact card grid (with a list\ntoggle), floats families needing input into a Needs-you group, folds\nsub-threads into their parent card with a direct link to a waiting child,\nand orders quiet families by when you last opened them. Thread rows keep\nBB's own actions menu.\n\nCreating a thread shows progress and highlights the result when you stay on\nthe new-thread page. Navigating to a nested thread or receiving unread activity\nreveals its ancestors. Existing browser collapse preferences carry over from\nthe original core implementation.\n\n## Requirements\n\nRequires BB with Plugin SDK 0.6.147 or later, including the companion homepage\nsection changes. No external service or additional account is required. The\nplugin works independently of Tandem.\n\nUse `bb recents list --json` for a bounded snapshot through the CLI. Browser\ncollapse choices and local drafts remain specific to that client.\n",
       "tags": [
         "interface"
       ],
@@ -48,7 +48,7 @@
         "git": {
           "url": "https://github.com/jshph/bb-extensions.git",
           "subdir": "plugins/recents",
-          "range": "^0.1.2",
+          "range": "^0.1.3",
           "tagPrefix": "recents/"
         }
       }
@@ -72,8 +72,83 @@
         "git": {
           "url": "https://github.com/jshph/bb-extensions.git",
           "subdir": "plugins/aura",
-          "range": "^0.2.2",
+          "range": "^0.2.3",
           "tagPrefix": "aura/"
+        }
+      }
+    },
+    {
+      "id": "stl-viewer",
+      "displayName": "STL Viewer",
+      "description": "Orbit, pan, and zoom STL files with mouse or touch (pinch zoom, two-finger pan).",
+      "icon": {
+        "url": "./plugins/stl-viewer/assets/icon.svg"
+      },
+      "overview": "Inspect `.stl` meshes right inside BB with a Three.js viewer tuned for both mouse and touch.\n\n## What you get\n\n- Interactive 3D file opener for `.stl` files in your workspace.\n- One-finger orbit, pinch zoom, two-finger pan, and double-tap fit on touch devices, plus standard mouse controls.\n- Quick view presets, wireframe toggle, ground grid, and bounding-box dimensions and triangle readout.\n- Streams large binary STL files directly via short-lived preview URLs instead of base64 RPC payloads.\n- Includes the `stl-viewer` agent skill so agents can link generated `.stl` files directly into the viewer.\n",
+      "tags": [
+        "files",
+        "3d"
+      ],
+      "author": {
+        "name": "Joshua Pham",
+        "github": "jshph"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/jshph/bb-extensions.git",
+          "subdir": "plugins/stl-viewer",
+          "range": "^0.1.0",
+          "tagPrefix": "stl-viewer/"
+        }
+      }
+    },
+    {
+      "id": "excalidraw",
+      "displayName": "Excalidraw",
+      "description": "Tileable Excalidraw canvases for BB workspace files.",
+      "icon": {
+        "url": "./icons/excalidraw.svg"
+      },
+      "overview": "Edit standard `.excalidraw` JSON drawings directly inside BB's tileable right panel.\n\n## What you get\n\n- Tileable Excalidraw launcher in each thread's right panel.\n- Recursive workspace drawing browser and quick creation of new `.excalidraw` files.\n- `.excalidraw` file opener with Canvas and Source switching.\n- Debounced autosave with SHA-256 compare-and-swap conflict detection.\n- Standard Excalidraw JSON compatible with excalidraw.com and other editors.\n- Includes the `excalidraw` agent skill for working with workspace drawings.\n",
+      "tags": [
+        "files",
+        "diagrams"
+      ],
+      "author": {
+        "name": "Joshua Pham",
+        "github": "jshph"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/jshph/bb-extensions.git",
+          "subdir": "plugins/excalidraw",
+          "range": "^0.1.0",
+          "tagPrefix": "excalidraw/"
+        }
+      }
+    },
+    {
+      "id": "print-queue",
+      "displayName": "Print Queue",
+      "description": "Live Bambu P1S progress (read-only LAN monitor), a shared print queue with a `bb print-queue` CLI, and Open-in-STL-viewer links.",
+      "icon": {
+        "url": "./plugins/print-queue/assets/printer.svg"
+      },
+      "overview": "Watch a Bambu P1S print live and keep one shared print queue across every thread.\n\n## What you get\n\n- A **Print Queue** page in the sidebar with a live print card (state, progress, layer, ETA, nozzle and bed temps, AMS spools, errors), ordered queue with reorder/remove/mark controls, and recent history.\n- **Open STL** on every job, which opens the part in BB's STL Viewer plugin.\n- A `bb print-queue` CLI command and `print-queue` agent skill for staging prints and checking printer status.\n- Guarded printer controls: **Start print** (checks idle state, HMS health, SD card file, AMS material, and requires plate-clear confirmation), **Pause / Resume**, **Stop** (with confirmation), and a **chamber light** toggle.\n- A progress badge on the sidebar entry while a print runs.\n\n## Requirements\n\nExpects a local Bambu P1S helper directory (configured via `repoPath`) providing `bin/printer-python` and `printer/status.py`. Printer commands can be disabled completely with `bb plugin config print-queue set controls false`.\n",
+      "tags": [
+        "3d",
+        "hardware"
+      ],
+      "author": {
+        "name": "Joshua Pham",
+        "github": "jshph"
+      },
+      "source": {
+        "git": {
+          "url": "https://github.com/jshph/bb-extensions.git",
+          "subdir": "plugins/print-queue",
+          "range": "^0.1.0",
+          "tagPrefix": "print-queue/"
         }
       }
     }
